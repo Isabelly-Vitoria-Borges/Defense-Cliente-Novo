@@ -1,0 +1,933 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Defense — Painel de Controle</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:ital,wght@0,300;0,400;0,500;1,300&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --g900: #021a0e;
+    --g800: #052e18;
+    --g700: #073d20;
+    --g600: #0a5229;
+    --g500: #0e6b35;
+    --g400: #16a34a;
+    --g300: #22c55e;
+    --g200: #4ade80;
+    --g100: #86efac;
+    --g50:  #dcfce7;
+    --accent: #00ff87;
+    --gold: #fbbf24;
+    --danger: #ef4444;
+    --danger-soft: #fee2e2;
+    --text-primary: #f0fdf4;
+    --text-secondary: #86efac;
+    --text-muted: #4ade80;
+    --surface: rgba(14, 107, 53, 0.12);
+    --surface-hover: rgba(34, 197, 94, 0.15);
+    --border: rgba(74, 222, 128, 0.18);
+    --border-strong: rgba(74, 222, 128, 0.4);
+    --card-bg: rgba(5, 46, 24, 0.7);
+    --glass: rgba(7, 61, 32, 0.6);
+  }
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: var(--g900);
+    color: var(--text-primary);
+    min-height: 100vh;
+    overflow-x: hidden;
+    position: relative;
+  }
+
+  /* ── BACKGROUND ── */
+  body::before {
+    content: '';
+    position: fixed; inset: 0;
+    background:
+      radial-gradient(ellipse 80% 60% at 10% 0%, rgba(34,197,94,.15) 0%, transparent 60%),
+      radial-gradient(ellipse 60% 40% at 90% 100%, rgba(0,255,135,.1) 0%, transparent 55%),
+      radial-gradient(ellipse 40% 60% at 50% 50%, rgba(5,46,24,.9) 0%, transparent 100%);
+    z-index: 0;
+    pointer-events: none;
+  }
+
+  .grid-bg {
+    position: fixed; inset: 0; z-index: 0; pointer-events: none;
+    background-image:
+      linear-gradient(rgba(34,197,94,.04) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(34,197,94,.04) 1px, transparent 1px);
+    background-size: 48px 48px;
+  }
+
+  /* ── LAYOUT ── */
+  .app { position: relative; z-index: 1; display: flex; flex-direction: column; min-height: 100vh; }
+
+  /* ── HEADER ── */
+  header {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 1.25rem 2.5rem;
+    border-bottom: 1px solid var(--border);
+    background: rgba(2,26,14,.85);
+    backdrop-filter: blur(20px);
+    position: sticky; top: 0; z-index: 100;
+    animation: slideDown .5s cubic-bezier(.16,1,.3,1);
+  }
+
+  .logo-wrap { display: flex; align-items: center; gap: .75rem; }
+  .logo-icon {
+    width: 40px; height: 40px;
+    background: linear-gradient(135deg, var(--g400), var(--accent));
+    border-radius: 10px;
+    display: grid; place-items: center;
+    font-size: 1.2rem;
+    box-shadow: 0 0 24px rgba(0,255,135,.35);
+    animation: pulse-glow 3s ease-in-out infinite;
+  }
+  .logo-text { font-family: 'Syne', sans-serif; font-size: 1.4rem; font-weight: 800; letter-spacing: -.01em; }
+  .logo-text span { color: var(--accent); }
+
+  .header-stats { display: flex; gap: 2rem; }
+  .stat-chip {
+    display: flex; flex-direction: column; align-items: center;
+    font-size: .7rem; color: var(--text-muted); letter-spacing: .08em; text-transform: uppercase;
+  }
+  .stat-chip strong { font-family: 'Syne', sans-serif; font-size: 1.3rem; font-weight: 700; color: var(--text-primary); line-height: 1; }
+
+  .btn-add {
+    display: flex; align-items: center; gap: .5rem;
+    padding: .65rem 1.4rem;
+    background: linear-gradient(135deg, var(--g400), var(--accent));
+    color: var(--g900);
+    border: none; border-radius: 10px;
+    font-family: 'Syne', sans-serif; font-size: .9rem; font-weight: 700;
+    cursor: pointer; transition: all .2s;
+    box-shadow: 0 0 20px rgba(0,255,135,.25);
+  }
+  .btn-add:hover { transform: translateY(-2px); box-shadow: 0 0 32px rgba(0,255,135,.45); }
+  .btn-add:active { transform: translateY(0); }
+
+  /* ── MAIN ── */
+  main { flex: 1; padding: 2.5rem; max-width: 1280px; margin: 0 auto; width: 100%; }
+
+  /* ── SEARCH + FILTER BAR ── */
+  .toolbar {
+    display: flex; align-items: center; gap: 1rem; margin-bottom: 2rem;
+    animation: fadeUp .5s .15s both;
+  }
+  .search-wrap { position: relative; flex: 1; }
+  .search-wrap input {
+    width: 100%;
+    padding: .75rem 1rem .75rem 2.8rem;
+    background: var(--card-bg);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    color: var(--text-primary);
+    font-family: 'DM Sans', sans-serif; font-size: .95rem;
+    outline: none; transition: border-color .2s, box-shadow .2s;
+    backdrop-filter: blur(10px);
+  }
+  .search-wrap input:focus { border-color: var(--border-strong); box-shadow: 0 0 0 3px rgba(74,222,128,.12); }
+  .search-wrap input::placeholder { color: var(--text-muted); }
+  .search-icon { position: absolute; left: .9rem; top: 50%; transform: translateY(-50%); color: var(--text-muted); font-size: 1rem; pointer-events: none; }
+
+  .filter-select {
+    padding: .75rem 1.1rem;
+    background: var(--card-bg);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    color: var(--text-primary);
+    font-family: 'DM Sans', sans-serif; font-size: .9rem;
+    outline: none; cursor: pointer; transition: border-color .2s;
+    backdrop-filter: blur(10px);
+  }
+  .filter-select:focus { border-color: var(--border-strong); }
+  .filter-select option { background: var(--g800); }
+
+  /* ── TABLE ── */
+  .table-card {
+    background: var(--card-bg);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    overflow: hidden;
+    backdrop-filter: blur(16px);
+    animation: fadeUp .5s .25s both;
+  }
+
+  table { width: 100%; border-collapse: collapse; }
+
+  thead tr {
+    background: rgba(14,107,53,.4);
+    border-bottom: 1px solid var(--border);
+  }
+  th {
+    padding: 1rem 1.25rem;
+    font-family: 'Syne', sans-serif; font-size: .75rem; font-weight: 700;
+    letter-spacing: .1em; text-transform: uppercase; color: var(--text-muted);
+    text-align: left;
+  }
+  th:last-child { text-align: center; }
+
+  tbody tr {
+    border-bottom: 1px solid rgba(74,222,128,.06);
+    transition: background .18s;
+    animation: rowIn .4s both;
+  }
+  tbody tr:last-child { border-bottom: none; }
+  tbody tr:hover { background: var(--surface-hover); }
+
+  td {
+    padding: 1rem 1.25rem;
+    font-size: .9rem; color: var(--text-primary);
+    vertical-align: middle;
+  }
+
+  .avatar {
+    width: 38px; height: 38px; border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-family: 'Syne', sans-serif; font-size: .8rem; font-weight: 700;
+    flex-shrink: 0; overflow: hidden;
+    border: 2px solid rgba(74,222,128,.25);
+  }
+  .avatar img { width: 100%; height: 100%; object-fit: cover; }
+
+  /* ── PHOTO UPLOAD ── */
+  .photo-upload-area {
+    grid-column: 1 / -1;
+    display: flex; align-items: center; gap: 1.25rem;
+  }
+  .photo-preview-wrap {
+    position: relative; flex-shrink: 0;
+    width: 80px; height: 80px;
+  }
+  .photo-preview {
+    width: 80px; height: 80px; border-radius: 50%;
+    object-fit: cover;
+    border: 2px solid var(--border-strong);
+    display: block;
+    background: rgba(2,26,14,.6);
+  }
+  .photo-preview-initials {
+    width: 80px; height: 80px; border-radius: 50%;
+    border: 2px dashed var(--border-strong);
+    background: rgba(2,26,14,.6);
+    display: flex; align-items: center; justify-content: center;
+    font-family: 'Syne', sans-serif; font-size: 1.5rem; font-weight: 700;
+    color: var(--text-muted);
+  }
+  .photo-remove-btn {
+    position: absolute; top: -4px; right: -4px;
+    width: 22px; height: 22px; border-radius: 50%;
+    background: var(--danger); border: 2px solid var(--g800);
+    color: #fff; font-size: .65rem; font-weight: 700;
+    display: none; align-items: center; justify-content: center;
+    cursor: pointer; transition: transform .15s;
+  }
+  .photo-remove-btn.visible { display: flex; }
+  .photo-remove-btn:hover { transform: scale(1.15); }
+
+  .photo-upload-info { flex: 1; }
+  .photo-upload-info p { font-size: .8rem; color: var(--text-muted); margin-top: .35rem; }
+
+  .btn-upload {
+    display: inline-flex; align-items: center; gap: .5rem;
+    padding: .55rem 1.1rem;
+    background: var(--surface);
+    border: 1px solid var(--border-strong);
+    border-radius: 8px;
+    color: var(--text-secondary);
+    font-family: 'DM Sans', sans-serif; font-size: .85rem; font-weight: 500;
+    cursor: pointer; transition: all .18s;
+  }
+  .btn-upload:hover { background: var(--surface-hover); border-color: var(--g300); color: var(--text-primary); }
+  #f-photo-input { display: none; }
+
+  .person-cell { display: flex; align-items: center; gap: .75rem; }
+  .person-name { font-weight: 500; }
+  .person-email { font-size: .78rem; color: var(--text-muted); }
+
+  .badge {
+    display: inline-flex; align-items: center; gap: .3rem;
+    padding: .25rem .7rem;
+    border-radius: 999px;
+    font-size: .75rem; font-weight: 600;
+  }
+  .badge-ativo   { background: rgba(34,197,94,.15); color: var(--g300); border: 1px solid rgba(34,197,94,.3); }
+  .badge-inativo { background: rgba(239,68,68,.12); color: #f87171; border: 1px solid rgba(239,68,68,.25); }
+  .badge-pendente{ background: rgba(251,191,36,.12); color: #fbbf24; border: 1px solid rgba(251,191,36,.25); }
+  .badge-dot { width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+
+  .actions { display: flex; align-items: center; justify-content: center; gap: .5rem; }
+
+  .btn-icon {
+    width: 34px; height: 34px;
+    border-radius: 8px; border: 1px solid transparent;
+    display: grid; place-items: center;
+    cursor: pointer; transition: all .18s;
+    background: transparent; font-size: .95rem;
+  }
+  .btn-edit  { color: var(--g200); border-color: rgba(74,222,128,.2); }
+  .btn-edit:hover  { background: rgba(34,197,94,.2); border-color: var(--g300); }
+  .btn-del   { color: #f87171; border-color: rgba(239,68,68,.2); }
+  .btn-del:hover   { background: rgba(239,68,68,.15); border-color: #f87171; }
+
+  .empty-state {
+    text-align: center; padding: 4rem 2rem;
+    color: var(--text-muted);
+  }
+  .empty-state .icon { font-size: 3rem; margin-bottom: 1rem; opacity: .5; }
+  .empty-state p { font-size: .95rem; }
+
+  /* ── MODAL ── */
+  .overlay {
+    position: fixed; inset: 0; z-index: 200;
+    background: rgba(2,26,14,.7);
+    backdrop-filter: blur(8px);
+    display: flex; align-items: center; justify-content: center;
+    padding: 1rem;
+    opacity: 0; pointer-events: none; transition: opacity .25s;
+  }
+  .overlay.open { opacity: 1; pointer-events: all; }
+
+  .overlay {
+    position: fixed; inset: 0; z-index: 200;
+    background: rgba(2,26,14,.7);
+    backdrop-filter: blur(8px);
+    display: flex; align-items: flex-start; justify-content: center;
+    padding: 1.5rem 1rem;
+    overflow-y: auto;
+    opacity: 0; pointer-events: none; transition: opacity .25s;
+  }
+  .overlay.open { opacity: 1; pointer-events: all; }
+
+  .modal {
+    background: var(--g800);
+    border: 1px solid var(--border-strong);
+    border-radius: 20px;
+    padding: 2rem;
+    width: 100%; max-width: 600px;
+    box-shadow: 0 24px 80px rgba(0,0,0,.5), 0 0 0 1px rgba(0,255,135,.08);
+    transform: translateY(20px) scale(.97); transition: transform .3s cubic-bezier(.16,1,.3,1);
+    position: relative;
+    margin: auto;
+  }
+  .overlay.open .modal { transform: translateY(0) scale(1); }
+
+  .modal-header {
+    display: flex; align-items: center; justify-content: space-between; margin-bottom: 1.75rem;
+  }
+  .modal-title { font-family: 'Syne', sans-serif; font-size: 1.25rem; font-weight: 700; }
+  .modal-close {
+    width: 32px; height: 32px; border-radius: 8px;
+    border: 1px solid var(--border); background: var(--surface);
+    color: var(--text-muted); font-size: 1rem;
+    cursor: pointer; display: grid; place-items: center; transition: all .18s;
+  }
+  .modal-close:hover { border-color: var(--border-strong); color: var(--text-primary); }
+
+  .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
+  .form-group { display: flex; flex-direction: column; gap: .45rem; }
+  .form-group.full { grid-column: 1 / -1; }
+
+  label { font-size: .78rem; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--text-muted); }
+
+  input[type=text], input[type=email], input[type=tel], select.form-select, textarea.form-textarea {
+    padding: .7rem 1rem;
+    background: rgba(2,26,14,.6);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    color: var(--text-primary);
+    font-family: 'DM Sans', sans-serif; font-size: .9rem;
+    outline: none; transition: border-color .2s, box-shadow .2s;
+    width: 100%;
+  }
+  input[type=text]:focus, input[type=email]:focus, input[type=tel]:focus,
+  select.form-select:focus, textarea.form-textarea:focus {
+    border-color: var(--g300); box-shadow: 0 0 0 3px rgba(34,197,94,.12);
+  }
+  input::placeholder, textarea::placeholder { color: var(--text-muted); opacity: .6; }
+  select.form-select option { background: var(--g800); }
+  textarea.form-textarea { resize: vertical; min-height: 80px; }
+
+  .modal-footer { display: flex; gap: .75rem; justify-content: flex-end; margin-top: 1.75rem; }
+  .btn-cancel {
+    padding: .65rem 1.2rem; border-radius: 10px;
+    border: 1px solid var(--border); background: transparent;
+    color: var(--text-muted); font-family: 'DM Sans', sans-serif; font-size: .9rem;
+    cursor: pointer; transition: all .18s;
+  }
+  .btn-cancel:hover { border-color: var(--border-strong); color: var(--text-primary); }
+  .btn-save {
+    padding: .65rem 1.5rem; border-radius: 10px;
+    background: linear-gradient(135deg, var(--g400), var(--accent));
+    border: none; color: var(--g900);
+    font-family: 'Syne', sans-serif; font-size: .9rem; font-weight: 700;
+    cursor: pointer; transition: all .2s;
+    box-shadow: 0 0 20px rgba(0,255,135,.2);
+  }
+  .btn-save:hover { box-shadow: 0 0 28px rgba(0,255,135,.4); transform: translateY(-1px); }
+
+  /* confirm modal */
+  .confirm-modal { max-width: 380px; text-align: center; }
+  .confirm-icon { font-size: 2.5rem; margin-bottom: .75rem; }
+  .confirm-modal p { color: var(--text-muted); font-size: .9rem; margin-bottom: 1.5rem; }
+  .btn-danger { background: var(--danger); color: #fff; border: none; border-radius: 10px;
+    padding: .65rem 1.5rem; font-family: 'Syne', sans-serif; font-weight: 700; font-size: .9rem;
+    cursor: pointer; transition: all .2s; }
+  .btn-danger:hover { background: #dc2626; box-shadow: 0 0 20px rgba(239,68,68,.4); }
+
+  /* ── TOAST ── */
+  .toast-area { position: fixed; bottom: 2rem; right: 2rem; z-index: 300; display: flex; flex-direction: column; gap: .5rem; }
+  .toast {
+    display: flex; align-items: center; gap: .75rem;
+    padding: .85rem 1.25rem;
+    background: var(--g700);
+    border: 1px solid var(--border-strong);
+    border-radius: 12px; min-width: 280px;
+    box-shadow: 0 8px 32px rgba(0,0,0,.4);
+    animation: toastIn .35s cubic-bezier(.16,1,.3,1);
+    font-size: .88rem;
+  }
+  .toast.removing { animation: toastOut .3s forwards; }
+  .toast-success { border-left: 3px solid var(--g300); }
+  .toast-error   { border-left: 3px solid var(--danger); }
+
+  /* ── ANIMATIONS ── */
+  @keyframes slideDown { from { transform: translateY(-100%); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+  @keyframes fadeUp { from { transform: translateY(18px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+  @keyframes rowIn  { from { transform: translateX(-10px); opacity: 0; } to { transform: translateX(0); opacity: 1; } }
+  @keyframes pulse-glow {
+    0%,100% { box-shadow: 0 0 24px rgba(0,255,135,.35); }
+    50% { box-shadow: 0 0 40px rgba(0,255,135,.6); }
+  }
+  @keyframes toastIn  { from { transform: translateX(60px); opacity: 0; } to { transform: translateX(0); opacity: 1; } }
+  @keyframes toastOut { from { transform: translateX(0); opacity: 1; } to { transform: translateX(80px); opacity: 0; } }
+</style>
+</head>
+<body>
+
+<div class="grid-bg"></div>
+
+<div class="app">
+  <!-- HEADER -->
+  <header>
+    <div class="logo-wrap">
+      <div class="logo-icon">🛡️</div>
+      <div class="logo-text">De<span>fense</span></div>
+    </div>
+
+    <div class="header-stats">
+      <div class="stat-chip">
+        <strong id="count-total">0</strong>
+        Total
+      </div>
+      <div class="stat-chip">
+        <strong id="count-ativo" style="color:var(--g300)">0</strong>
+        Ativos
+      </div>
+      <div class="stat-chip">
+        <strong id="count-pendente" style="color:var(--gold)">0</strong>
+        Pendentes
+      </div>
+    </div>
+
+    <button class="btn-add" id="btn-add-main" onclick="openAdd()">
+      <span>＋</span> Adicionar Pessoa
+    </button>
+  </header>
+
+  <!-- MAIN -->
+  <main>
+    <div class="toolbar">
+      <div class="search-wrap">
+        <span class="search-icon">🔍</span>
+        <input type="text" id="search-input" placeholder="Buscar por nome, e-mail ou cargo..." oninput="renderTable()">
+      </div>
+      <select class="filter-select" id="filter-status" onchange="renderTable()">
+        <option value="">Todos os status</option>
+        <option value="Ativo">Ativo</option>
+        <option value="Pendente">Pendente</option>
+        <option value="Inativo">Inativo</option>
+      </select>
+      <select class="filter-select" id="filter-role" onchange="renderTable()">
+        <option value="">Todos os cargos</option>
+        <option value="Analista">Analista</option>
+        <option value="Gerente">Gerente</option>
+        <option value="Operador">Operador</option>
+        <option value="Supervisor">Supervisor</option>
+        <option value="Diretor">Diretor</option>
+      </select>
+    </div>
+
+    <div class="table-card">
+      <table>
+        <thead>
+          <tr>
+            <th>Pessoa</th>
+            <th>Cargo</th>
+            <th>Telefone</th>
+            <th>Status</th>
+            <th>Cadastrado em</th>
+            <th>Ações</th>
+          </tr>
+        </thead>
+        <tbody id="table-body"></tbody>
+      </table>
+    </div>
+  </main>
+</div>
+
+<!-- ADD / EDIT MODAL -->
+<div class="overlay" id="form-overlay">
+  <div class="modal" style="max-width:600px">
+    <div class="modal-header">
+      <div class="modal-title" id="modal-title">Nova Pessoa</div>
+      <button class="modal-close" onclick="closeModal()">✕</button>
+    </div>
+
+    <div class="form-grid">
+      <!-- FOTO -->
+      <div class="form-group full">
+        <label>Foto</label>
+        <div class="photo-upload-area">
+          <div class="photo-preview-wrap">
+            <div class="photo-preview-initials" id="f-photo-initials">?</div>
+            <img class="photo-preview" id="f-photo-preview" src="" alt="" style="display:none">
+            <button type="button" class="photo-remove-btn" id="f-photo-remove" onclick="removePhoto()" title="Remover foto">✕</button>
+          </div>
+          <div class="photo-upload-info">
+            <label class="btn-upload" for="f-photo-input">📷 Escolher foto</label>
+            <input type="file" id="f-photo-input" accept="image/*" onchange="handlePhoto(event)">
+            <p>JPG, PNG ou WEBP · Máx. 10 MB · Será redimensionada para 500×500</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- NOME -->
+      <div class="form-group">
+        <label>Nome *</label>
+        <input type="text" id="f-name" placeholder="Nome" oninput="updatePhotoInitials()">
+      </div>
+      <div class="form-group">
+        <label>Sobrenome</label>
+        <input type="text" id="f-lastname" placeholder="Sobrenome" oninput="updatePhotoInitials()">
+      </div>
+
+      <!-- GÊNERO -->
+      <div class="form-group">
+        <label>Gênero</label>
+        <select class="form-select" id="f-gender">
+          <option value="0">Não informar</option>
+          <option value="1">Masculino</option>
+          <option value="2">Feminino</option>
+        </select>
+      </div>
+
+      <!-- TELEFONE -->
+      <div class="form-group">
+        <label>Número de telefone</label>
+        <input type="tel" id="f-phone" placeholder="(00) 00000-0000">
+      </div>
+
+      <!-- EMAIL -->
+      <div class="form-group full">
+        <label>E-mail</label>
+        <input type="email" id="f-email" placeholder="email@exemplo.com">
+      </div>
+
+      <!-- ENDEREÇO -->
+      <div class="form-group full">
+        <label>Endereço</label>
+        <input type="text" id="f-address" placeholder="Endereço completo">
+      </div>
+
+      <!-- SEPARADOR -->
+      <div class="form-group full" style="border-top:1px solid var(--border);padding-top:.75rem;margin-top:.25rem">
+        <label style="font-size:.8rem;color:var(--accent);letter-spacing:.05em">IDENTIFICAÇÃO</label>
+      </div>
+
+      <!-- TIPO + NÚMERO ID -->
+      <div class="form-group">
+        <label>Tipo de identificação</label>
+        <select class="form-select" id="f-idtype">
+          <option value="0">Outros</option>
+          <option value="1">RG</option>
+          <option value="2">CPF</option>
+          <option value="3">Passaporte</option>
+          <option value="4">CNH</option>
+          <option value="5">Carteira de trabalho</option>
+          <option value="6">Outro documento</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>Número de identificação</label>
+        <input type="text" id="f-idno" placeholder="Número do documento">
+      </div>
+
+      <!-- SEPARADOR -->
+      <div class="form-group full" style="border-top:1px solid var(--border);padding-top:.75rem;margin-top:.25rem">
+        <label style="font-size:.8rem;color:var(--accent);letter-spacing:.05em">EMPRESA</label>
+      </div>
+
+      <!-- COMPANHIA / DEPTO / POSIÇÃO -->
+      <div class="form-group">
+        <label>Companhia</label>
+        <input type="text" id="f-company" placeholder="Nome da empresa">
+      </div>
+      <div class="form-group">
+        <label>Departamento</label>
+        <input type="text" id="f-department" placeholder="Departamento">
+      </div>
+      <div class="form-group full">
+        <label>Posição / Cargo</label>
+        <input type="text" id="f-position" placeholder="Cargo ou função">
+      </div>
+
+      <!-- OBSERVAÇÕES -->
+      <div class="form-group full">
+        <label>Observações</label>
+        <textarea class="form-textarea" id="f-notes" placeholder="Anotações opcionais..."></textarea>
+      </div>
+    </div>
+
+    <div class="modal-footer">
+      <button class="btn-cancel" onclick="closeModal()">Cancelar</button>
+      <button class="btn-save" onclick="savePerson()">Salvar</button>
+    </div>
+  </div>
+</div>
+
+<!-- CONFIRM DELETE MODAL -->
+<div class="overlay" id="confirm-overlay">
+  <div class="modal confirm-modal">
+    <div class="confirm-icon">⚠️</div>
+    <div class="modal-title">Remover Pessoa</div>
+    <p>Tem certeza que deseja remover <strong id="confirm-name"></strong>? Esta ação não pode ser desfeita.</p>
+    <div class="modal-footer" style="justify-content:center">
+      <button class="btn-cancel" onclick="closeConfirm()">Cancelar</button>
+      <button class="btn-danger" onclick="confirmDelete()">Remover</button>
+    </div>
+  </div>
+</div>
+
+<!-- TOAST AREA -->
+<div class="toast-area" id="toast-area"></div>
+
+<script>
+// ── CONFIG ────────────────────────────────────────────────────────
+const API = "";  // vazio = mesmo servidor. Ex: "http://localhost:8000"
+
+// ── DATA ──────────────────────────────────────────────────────────
+const COLORS = [
+  ['#16a34a','#f0fdf4'],['#059669','#ecfdf5'],['#0d9488','#f0fdfa'],
+  ['#0284c7','#f0f9ff'],['#7c3aed','#f5f3ff'],['#db2777','#fdf2f8'],
+];
+
+let people = [];
+let editingId = null;
+let deletingId = null;
+
+// ── API CALLS ─────────────────────────────────────────────────────
+async function apiListPeople() {
+  const res = await fetch(`${API}/pessoas`);
+  if (!res.ok) throw new Error(`Erro ao listar: ${res.status}`);
+  return res.json();
+}
+async function apiAddPerson(formData) {
+  const res = await fetch(`${API}/pessoas`, { method: 'POST', body: formData });
+  if (!res.ok) { const e = await res.json().catch(()=>({detail:res.statusText})); throw new Error(e.detail || res.statusText); }
+  return res.json();
+}
+async function apiUpdatePerson(id, formData) {
+  const res = await fetch(`${API}/pessoas/${id}`, { method: 'PUT', body: formData });
+  if (!res.ok) { const e = await res.json().catch(()=>({detail:res.statusText})); throw new Error(e.detail || res.statusText); }
+  return res.json();
+}
+async function apiDeletePerson(id) {
+  const res = await fetch(`${API}/pessoas/${id}`, { method: 'DELETE' });
+  if (!res.ok) { const e = await res.json().catch(()=>({detail:res.statusText})); throw new Error(e.detail || res.statusText); }
+  return res.json();
+}
+
+// ── LOAD FROM DEFENSE ─────────────────────────────────────────────
+async function loadPeople() {
+  const tbody = document.getElementById('table-body');
+  tbody.innerHTML = `<tr><td colspan="6"><div class="empty-state"><div class="icon">⟳</div><p>Carregando do Defense...</p></div></td></tr>`;
+  try {
+    const data = await apiListPeople();
+    people = data.map(p => {
+      const base = p.baseInfo || p;
+      const ext  = p.extensionInfo || {};
+      const fullName = `${base.firstName || ''} ${base.lastName || ''}`.trim() || base.personName || '';
+      const parts = fullName.split(' ');
+
+      // foto via proxy (Defense exige token para servir imagens)
+      let photo = null;
+      if (base.facePicture && base.facePicture.startsWith('http')) {
+        photo = `/foto?url=${encodeURIComponent(base.facePicture)}`;
+      } else if (base.facePictures && base.facePictures[0]) {
+        photo = `data:image/jpeg;base64,${base.facePictures[0]}`;
+      }
+
+      return {
+        id:         base.personId || p.id || p._id,
+        name:       parts[0] || '',
+        last:       parts.slice(1).join(' ') || '',
+        email:      base.email || '',
+        role:       ext.position || ext.department || base.companyName || '',
+        phone:      base.tel || '',
+        status:     p.status || 'Ativo',
+        gender:     base.gender || '0',
+        address:    ext.address || '',
+        idType:     ext.idType || '0',
+        idNo:       ext.idNo || '',
+        company:    ext.companyName || '',
+        department: ext.department || '',
+        position:   ext.position || '',
+        notes:      base.remark || '',
+        photo,
+        date:       p.createTime
+                      ? new Date(parseInt(p.createTime)).toLocaleDateString('pt-BR')
+                      : today(),
+      };
+    });
+    renderTable();
+  } catch(err) {
+    toast(`Erro ao carregar: ${err.message}`, 'error');
+    tbody.innerHTML = `<tr><td colspan="6"><div class="empty-state"><div class="icon">⚠️</div><p>${err.message}</p></div></td></tr>`;
+  }
+}
+
+// ── UTILS ─────────────────────────────────────────────────────────
+function getColor(name) {
+  let h = 0; for (const c of name) h += c.charCodeAt(0);
+  return COLORS[h % COLORS.length];
+}
+function initials(p) {
+  return ((p.name?.[0] || '') + (p.last?.[0] || '')).toUpperCase() || '?';
+}
+function today() {
+  const d = new Date();
+  return [String(d.getDate()).padStart(2,'0'), String(d.getMonth()+1).padStart(2,'0'), d.getFullYear()].join('/');
+}
+
+// ── RENDER ────────────────────────────────────────────────────────
+function getFiltered() {
+  const q  = document.getElementById('search-input').value.toLowerCase();
+  const st = document.getElementById('filter-status').value;
+  const rl = document.getElementById('filter-role').value;
+  return people.filter(p => {
+    const txt = `${p.name} ${p.last} ${p.email} ${p.role}`.toLowerCase();
+    return (!q || txt.includes(q)) && (!st || p.status === st) && (!rl || p.role === rl);
+  });
+}
+
+function badgeHTML(status) {
+  const cls = { Ativo:'badge-ativo', Inativo:'badge-inativo', Pendente:'badge-pendente' }[status] || 'badge-ativo';
+  return `<span class="badge ${cls}"><span class="badge-dot"></span>${status}</span>`;
+}
+
+function renderTable() {
+  const filtered = getFiltered();
+  const tbody = document.getElementById('table-body');
+  document.getElementById('count-total').textContent    = people.length;
+  document.getElementById('count-ativo').textContent    = people.filter(p=>p.status==='Ativo').length;
+  document.getElementById('count-pendente').textContent = people.filter(p=>p.status==='Pendente').length;
+
+  if (!filtered.length) {
+    tbody.innerHTML = `<tr><td colspan="6"><div class="empty-state"><div class="icon">🔍</div><p>Nenhuma pessoa encontrada.</p></div></td></tr>`;
+    return;
+  }
+  tbody.innerHTML = filtered.map((p, i) => {
+    const [bg, fg] = getColor(p.name);
+    const avatarInner = p.photo ? `<img src="${p.photo}" alt="${p.name}">` : initials(p);
+    const avatarStyle = p.photo ? '' : `style="background:${bg};color:${fg}"`;
+    return `<tr style="animation-delay:${i * 0.04}s">
+      <td><div class="person-cell">
+        <div class="avatar" ${avatarStyle}>${avatarInner}</div>
+        <div>
+          <div class="person-name">${p.name} ${p.last}</div>
+          <div class="person-email">${p.email || p.document || '—'}</div>
+        </div>
+      </div></td>
+      <td>${p.role || '—'}</td>
+      <td>${p.phone || '—'}</td>
+      <td>${badgeHTML(p.status)}</td>
+      <td style="color:var(--text-muted);font-size:.82rem">${p.date}</td>
+      <td><div class="actions">
+        <button class="btn-icon btn-edit" onclick="openEdit('${p.id}')" title="Editar">✏️</button>
+        <button class="btn-icon btn-del"  onclick="openConfirm('${p.id}')" title="Remover">🗑️</button>
+      </div></td>
+    </tr>`;
+  }).join('');
+}
+
+// ── MODALS ────────────────────────────────────────────────────────
+function openAdd() {
+  editingId = null;
+  document.getElementById('modal-title').textContent = 'Nova Pessoa';
+  ['name','lastname','email','phone','notes','address','idno','company','department','position'].forEach(f => {
+    const el = document.getElementById('f-'+f); if(el) el.value='';
+  });
+  document.getElementById('f-gender').value = '0';
+  document.getElementById('f-idtype').value = '0';
+  resetPhotoUI(null);
+  document.getElementById('form-overlay').classList.add('open');
+}
+
+function openEdit(id) {
+  const p = people.find(x => String(x.id) === String(id));
+  if (!p) return;
+  editingId = id;
+  document.getElementById('modal-title').textContent = 'Editar Pessoa';
+  document.getElementById('f-name').value       = p.name;
+  document.getElementById('f-lastname').value   = p.last;
+  document.getElementById('f-email').value      = p.email;
+  document.getElementById('f-phone').value      = p.phone;
+  document.getElementById('f-gender').value     = p.gender  || '0';
+  document.getElementById('f-address').value    = p.address || '';
+  document.getElementById('f-idtype').value     = p.idType  || '0';
+  document.getElementById('f-idno').value       = p.idNo    || '';
+  document.getElementById('f-company').value    = p.company || '';
+  document.getElementById('f-department').value = p.department || '';
+  document.getElementById('f-position').value   = p.position  || '';
+  document.getElementById('f-notes').value      = p.notes     || '';
+  resetPhotoUI(p.photo || null);
+  updatePhotoInitials();
+  document.getElementById('form-overlay').classList.add('open');
+}
+
+function closeModal() { document.getElementById('form-overlay').classList.remove('open'); }
+
+async function savePerson() {
+  const name = document.getElementById('f-name').value.trim();
+  if (!name) { toast('Preencha o nome.', 'error'); return; }
+
+  const saveBtn = document.querySelector('.btn-save');
+  saveBtn.disabled = true; saveBtn.textContent = 'Salvando...';
+
+  try {
+    const formData = new FormData();
+    formData.append('name',       name);
+    formData.append('lastname',   document.getElementById('f-lastname').value.trim());
+    formData.append('email',      document.getElementById('f-email').value.trim());
+    formData.append('tel',        document.getElementById('f-phone').value.trim());
+    formData.append('gender',     document.getElementById('f-gender').value);
+    formData.append('address',    document.getElementById('f-address').value.trim());
+    formData.append('idType',     document.getElementById('f-idtype').value);
+    formData.append('idNo',       document.getElementById('f-idno').value.trim());
+    formData.append('company',    document.getElementById('f-company').value.trim());
+    formData.append('department', document.getElementById('f-department').value.trim());
+    formData.append('position',   document.getElementById('f-position').value.trim());
+    formData.append('remark',     document.getElementById('f-notes').value.trim());
+    const fileInput = document.getElementById('f-photo-input');
+    if (fileInput._pendingFile) formData.append('photo', fileInput._pendingFile);
+
+    if (editingId) {
+      await apiUpdatePerson(editingId, formData);
+      toast(`${name} atualizado com sucesso!`, 'success');
+    } else {
+      await apiAddPerson(formData);
+      toast(`${name} adicionado ao Defense!`, 'success');
+    }
+    closeModal();
+    await loadPeople();
+  } catch(err) {
+    toast(`Erro: ${err.message}`, 'error');
+  } finally {
+    saveBtn.disabled = false; saveBtn.textContent = 'Salvar';
+  }
+}
+
+// ── PHOTO HELPERS ─────────────────────────────────────────────────
+function handlePhoto(e) {
+  const file = e.target.files[0];
+  if (!file) return;
+  if (file.size > 10 * 1024 * 1024) { toast('Foto muito grande! Máx. 10 MB.', 'error'); return; }
+  e.target._pendingFile = file;
+  const reader = new FileReader();
+  reader.onload = ev => {
+    const preview   = document.getElementById('f-photo-preview');
+    const ini       = document.getElementById('f-photo-initials');
+    const removeBtn = document.getElementById('f-photo-remove');
+    preview.src = ev.target.result; preview.style.display = 'block';
+    ini.style.display = 'none'; removeBtn.classList.add('visible');
+  };
+  reader.readAsDataURL(file);
+}
+
+function removePhoto() {
+  document.getElementById('f-photo-input')._pendingFile = null;
+  resetPhotoUI(null); updatePhotoInitials();
+}
+
+function resetPhotoUI(src) {
+  const preview   = document.getElementById('f-photo-preview');
+  const ini       = document.getElementById('f-photo-initials');
+  const removeBtn = document.getElementById('f-photo-remove');
+  const input     = document.getElementById('f-photo-input');
+  if (input) input._pendingFile = null;
+  if (src) {
+    preview.src = src; preview.style.display = 'block';
+    ini.style.display = 'none'; removeBtn.classList.add('visible');
+  } else {
+    preview.src = ''; preview.style.display = 'none';
+    ini.style.display = 'flex'; removeBtn.classList.remove('visible');
+  }
+}
+
+function updatePhotoInitials() {
+  const n = document.getElementById('f-name').value.trim();
+  const l = document.getElementById('f-lastname').value.trim();
+  document.getElementById('f-photo-initials').textContent = ((n[0]||'')+(l[0]||'')).toUpperCase() || '?';
+}
+
+// ── DELETE ────────────────────────────────────────────────────────
+function openConfirm(id) {
+  const p = people.find(x => String(x.id) === String(id));
+  if (!p) return;
+  deletingId = id;
+  document.getElementById('confirm-name').textContent = `${p.name} ${p.last}`;
+  document.getElementById('confirm-overlay').classList.add('open');
+}
+
+function closeConfirm() { document.getElementById('confirm-overlay').classList.remove('open'); }
+
+async function confirmDelete() {
+  const p = people.find(x => String(x.id) === String(deletingId));
+  const btn = document.querySelector('.btn-danger');
+  btn.disabled = true; btn.textContent = 'Removendo...';
+  try {
+    await apiDeletePerson(deletingId);
+    closeConfirm();
+    toast(`${p.name} removido do Defense.`, 'success');
+    await loadPeople();
+  } catch(err) {
+    toast(`Erro: ${err.message}`, 'error');
+  } finally {
+    btn.disabled = false; btn.textContent = 'Remover';
+  }
+}
+
+// ── TOAST ─────────────────────────────────────────────────────────
+function toast(msg, type = 'success') {
+  const area = document.getElementById('toast-area');
+  const el = document.createElement('div');
+  el.className = `toast toast-${type}`;
+  el.innerHTML = `<span>${type==='success'?'✅':'⚠️'}</span><span>${msg}</span>`;
+  area.appendChild(el);
+  setTimeout(() => { el.classList.add('removing'); setTimeout(() => el.remove(), 320); }, 3200);
+}
+
+// ── CLOSE ON OUTSIDE CLICK ────────────────────────────────────────
+document.getElementById('form-overlay').addEventListener('click', e => { if (e.target === e.currentTarget) closeModal(); });
+document.getElementById('confirm-overlay').addEventListener('click', e => { if (e.target === e.currentTarget) closeConfirm(); });
+
+// ── INIT ──────────────────────────────────────────────────────────
+loadPeople();
+</script>
+</body>
+</html>
