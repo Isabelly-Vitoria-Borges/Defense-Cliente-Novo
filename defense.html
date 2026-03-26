@@ -43,7 +43,6 @@
     position: relative;
   }
 
-  /* ── BACKGROUND ── */
   body::before {
     content: '';
     position: fixed; inset: 0;
@@ -63,7 +62,6 @@
     background-size: 48px 48px;
   }
 
-  /* ── LAYOUT ── */
   .app { position: relative; z-index: 1; display: flex; flex-direction: column; min-height: 100vh; }
 
   /* ── HEADER ── */
@@ -113,7 +111,7 @@
   /* ── MAIN ── */
   main { flex: 1; padding: 2.5rem; max-width: 1280px; margin: 0 auto; width: 100%; }
 
-  /* ── SEARCH + FILTER BAR ── */
+  /* ── TOOLBAR ── */
   .toolbar {
     display: flex; align-items: center; gap: 1rem; margin-bottom: 2rem;
     animation: fadeUp .5s .15s both;
@@ -147,7 +145,22 @@
   .filter-select:focus { border-color: var(--border-strong); }
   .filter-select option { background: var(--g800); }
 
-  /* ── TABLE ── */
+  /* ── PAGE SIZE SELECT ── */
+  .page-size-select {
+    padding: .75rem 1rem;
+    background: var(--card-bg);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    color: var(--text-muted);
+    font-family: 'DM Sans', sans-serif; font-size: .85rem;
+    outline: none; cursor: pointer; transition: border-color .2s;
+    backdrop-filter: blur(10px);
+    white-space: nowrap;
+  }
+  .page-size-select:focus { border-color: var(--border-strong); }
+  .page-size-select option { background: var(--g800); }
+
+  /* ── TABLE CARD ── */
   .table-card {
     background: var(--card-bg);
     border: 1px solid var(--border);
@@ -281,17 +294,71 @@
   .empty-state .icon { font-size: 3rem; margin-bottom: 1rem; opacity: .5; }
   .empty-state p { font-size: .95rem; }
 
-  /* ── MODAL ── */
-  .overlay {
-    position: fixed; inset: 0; z-index: 200;
-    background: rgba(2,26,14,.7);
-    backdrop-filter: blur(8px);
-    display: flex; align-items: center; justify-content: center;
-    padding: 1rem;
-    opacity: 0; pointer-events: none; transition: opacity .25s;
+  /* ── PAGINATION ── */
+  .pagination-wrap {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 1rem 1.25rem;
+    border-top: 1px solid var(--border);
+    background: rgba(14,107,53,.2);
+    flex-wrap: wrap;
+    gap: .75rem;
   }
-  .overlay.open { opacity: 1; pointer-events: all; }
 
+  .pagination-info {
+    font-size: .82rem;
+    color: var(--text-muted);
+  }
+  .pagination-info strong {
+    color: var(--text-primary);
+  }
+
+  .pagination-controls {
+    display: flex;
+    align-items: center;
+    gap: .4rem;
+  }
+
+  .btn-page {
+    min-width: 36px; height: 36px;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    background: transparent;
+    color: var(--text-muted);
+    font-family: 'Syne', sans-serif; font-size: .82rem; font-weight: 600;
+    cursor: pointer;
+    display: grid; place-items: center;
+    transition: all .18s;
+    padding: 0 .5rem;
+  }
+  .btn-page:hover:not(:disabled) {
+    background: var(--surface-hover);
+    border-color: var(--border-strong);
+    color: var(--text-primary);
+  }
+  .btn-page.active {
+    background: linear-gradient(135deg, var(--g400), var(--accent));
+    border-color: transparent;
+    color: var(--g900);
+    box-shadow: 0 0 14px rgba(0,255,135,.3);
+  }
+  .btn-page:disabled {
+    opacity: .35;
+    cursor: not-allowed;
+  }
+  .btn-page.ellipsis {
+    cursor: default;
+    border-color: transparent;
+    background: transparent;
+  }
+  .btn-page.ellipsis:hover {
+    background: transparent;
+    border-color: transparent;
+    color: var(--text-muted);
+  }
+
+  /* ── MODAL ── */
   .overlay {
     position: fixed; inset: 0; z-index: 200;
     background: rgba(2,26,14,.7);
@@ -370,7 +437,6 @@
   }
   .btn-save:hover { box-shadow: 0 0 28px rgba(0,255,135,.4); transform: translateY(-1px); }
 
-  /* confirm modal */
   .confirm-modal { max-width: 380px; text-align: center; }
   .confirm-icon { font-size: 2.5rem; margin-bottom: .75rem; }
   .confirm-modal p { color: var(--text-muted); font-size: .9rem; margin-bottom: 1.5rem; }
@@ -444,21 +510,19 @@
     <div class="toolbar">
       <div class="search-wrap">
         <span class="search-icon">🔍</span>
-        <input type="text" id="search-input" placeholder="Buscar por nome, e-mail ou cargo..." oninput="renderTable()">
+        <input type="text" id="search-input" placeholder="Buscar por nome, e-mail ou cargo..." oninput="onSearch()">
       </div>
-      <select class="filter-select" id="filter-status" onchange="renderTable()">
+      <select class="filter-select" id="filter-status" onchange="onFilter()">
         <option value="">Todos os status</option>
         <option value="Ativo">Ativo</option>
         <option value="Pendente">Pendente</option>
         <option value="Inativo">Inativo</option>
       </select>
-      <select class="filter-select" id="filter-role" onchange="renderTable()">
-        <option value="">Todos os cargos</option>
-        <option value="Analista">Analista</option>
-        <option value="Gerente">Gerente</option>
-        <option value="Operador">Operador</option>
-        <option value="Supervisor">Supervisor</option>
-        <option value="Diretor">Diretor</option>
+      <select class="page-size-select" id="page-size-select" onchange="onPageSizeChange()">
+        <option value="50">50 por página</option>
+        <option value="100">100 por página</option>
+        <option value="200" selected>200 por página</option>
+        <option value="500">500 por página</option>
       </select>
     </div>
 
@@ -476,6 +540,12 @@
         </thead>
         <tbody id="table-body"></tbody>
       </table>
+
+      <!-- PAGINATION -->
+      <div class="pagination-wrap" id="pagination-wrap" style="display:none">
+        <div class="pagination-info" id="pagination-info"></div>
+        <div class="pagination-controls" id="pagination-controls"></div>
+      </div>
     </div>
   </main>
 </div>
@@ -506,7 +576,6 @@
         </div>
       </div>
 
-      <!-- NOME -->
       <div class="form-group">
         <label>Nome *</label>
         <input type="text" id="f-name" placeholder="Nome" oninput="updatePhotoInitials()">
@@ -516,7 +585,6 @@
         <input type="text" id="f-lastname" placeholder="Sobrenome" oninput="updatePhotoInitials()">
       </div>
 
-      <!-- GÊNERO -->
       <div class="form-group">
         <label>Gênero</label>
         <select class="form-select" id="f-gender">
@@ -526,30 +594,34 @@
         </select>
       </div>
 
-      <!-- TELEFONE -->
       <div class="form-group">
         <label>Número de telefone</label>
         <input type="tel" id="f-phone" placeholder="(00) 00000-0000">
       </div>
 
-      <!-- EMAIL -->
       <div class="form-group full">
         <label>E-mail</label>
         <input type="email" id="f-email" placeholder="email@exemplo.com">
       </div>
 
-      <!-- ENDEREÇO -->
+      <div class="form-group full">
+        <label>Status</label>
+        <select class="form-select" id="f-status">
+          <option value="Ativo">Ativo</option>
+          <option value="Pendente">Pendente</option>
+          <option value="Inativo">Inativo</option>
+        </select>
+      </div>
+
       <div class="form-group full">
         <label>Endereço</label>
         <input type="text" id="f-address" placeholder="Endereço completo">
       </div>
 
-      <!-- SEPARADOR -->
       <div class="form-group full" style="border-top:1px solid var(--border);padding-top:.75rem;margin-top:.25rem">
         <label style="font-size:.8rem;color:var(--accent);letter-spacing:.05em">IDENTIFICAÇÃO</label>
       </div>
 
-      <!-- TIPO + NÚMERO ID -->
       <div class="form-group">
         <label>Tipo de identificação</label>
         <select class="form-select" id="f-idtype">
@@ -567,12 +639,10 @@
         <input type="text" id="f-idno" placeholder="Número do documento">
       </div>
 
-      <!-- SEPARADOR -->
       <div class="form-group full" style="border-top:1px solid var(--border);padding-top:.75rem;margin-top:.25rem">
         <label style="font-size:.8rem;color:var(--accent);letter-spacing:.05em">EMPRESA</label>
       </div>
 
-      <!-- COMPANHIA / DEPTO / POSIÇÃO -->
       <div class="form-group">
         <label>Companhia</label>
         <input type="text" id="f-company" placeholder="Nome da empresa">
@@ -586,7 +656,6 @@
         <input type="text" id="f-position" placeholder="Cargo ou função">
       </div>
 
-      <!-- OBSERVAÇÕES -->
       <div class="form-group full">
         <label>Observações</label>
         <textarea class="form-textarea" id="f-notes" placeholder="Anotações opcionais..."></textarea>
@@ -618,23 +687,32 @@
 
 <script>
 // ── CONFIG ────────────────────────────────────────────────────────
-const API = "";  // vazio = mesmo servidor. Ex: "http://localhost:8000"
+const API = "";  // vazio = mesmo servidor
 
-// ── DATA ──────────────────────────────────────────────────────────
+// ── STATE ─────────────────────────────────────────────────────────
 const COLORS = [
   ['#16a34a','#f0fdf4'],['#059669','#ecfdf5'],['#0d9488','#f0fdfa'],
   ['#0284c7','#f0f9ff'],['#7c3aed','#f5f3ff'],['#db2777','#fdf2f8'],
 ];
 
-let people = [];
-let editingId = null;
-let deletingId = null;
+let people      = [];       // página atual
+let editingId   = null;
+let deletingId  = null;
+
+// Paginação
+let currentPage  = 1;
+let pageSize     = 200;
+let totalItems   = 0;
+let totalPages   = 1;
+
+// Busca/filtro (local, dentro da página atual)
+let searchDebounce = null;
 
 // ── API CALLS ─────────────────────────────────────────────────────
-async function apiListPeople() {
-  const res = await fetch(`${API}/pessoas`);
+async function apiListPeople(page, size) {
+  const res = await fetch(`${API}/pessoas?page=${page}&page_size=${size}`);
   if (!res.ok) throw new Error(`Erro ao listar: ${res.status}`);
-  return res.json();
+  return res.json();  // { items, total, page, page_size, total_pages }
 }
 async function apiAddPerson(formData) {
   const res = await fetch(`${API}/pessoas`, { method: 'POST', body: formData });
@@ -652,19 +730,22 @@ async function apiDeletePerson(id) {
   return res.json();
 }
 
-// ── LOAD FROM DEFENSE ─────────────────────────────────────────────
-async function loadPeople() {
+// ── LOAD ──────────────────────────────────────────────────────────
+async function loadPeople(page = currentPage) {
   const tbody = document.getElementById('table-body');
-  tbody.innerHTML = `<tr><td colspan="6"><div class="empty-state"><div class="icon">⟳</div><p>Carregando do Defense...</p></div></td></tr>`;
+  tbody.innerHTML = `<tr><td colspan="6"><div class="empty-state"><div class="icon">⟳</div><p>Carregando página ${page}...</p></div></td></tr>`;
+  document.getElementById('pagination-wrap').style.display = 'none';
+
   try {
-    const data = await apiListPeople();
-    people = data.map(p => {
+    const data = await apiListPeople(page, pageSize);
+
+    // Normaliza items (o backend já retorna normalizado, mas garantimos fallback)
+    people = (data.items || []).map(p => {
       const base = p.baseInfo || p;
       const ext  = p.extensionInfo || {};
-      const fullName = `${base.firstName || ''} ${base.lastName || ''}`.trim() || base.personName || '';
+      const fullName = `${base.firstName || ''} ${base.lastName || ''}`.trim() || base.name || '';
       const parts = fullName.split(' ');
 
-      // foto via proxy (Defense exige token para servir imagens)
       let photo = null;
       if (base.facePicture && base.facePicture.startsWith('http')) {
         photo = `/foto?url=${encodeURIComponent(base.facePicture)}`;
@@ -674,27 +755,35 @@ async function loadPeople() {
 
       return {
         id:         base.personId || p.id || p._id,
-        name:       parts[0] || '',
+        name:       parts[0] || p.name || '',
         last:       parts.slice(1).join(' ') || '',
-        email:      base.email || '',
-        role:       ext.position || ext.department || base.companyName || '',
-        phone:      base.tel || '',
+        email:      base.email || p.email || '',
+        role:       ext.position || ext.department || base.companyName || p.role || '',
+        phone:      base.tel || p.phone || '',
         status:     p.status || 'Ativo',
         gender:     base.gender || '0',
         address:    ext.address || '',
         idType:     ext.idType || '0',
         idNo:       ext.idNo || '',
-        company:    ext.companyName || '',
+        company:    ext.companyName || p.company || '',
         department: ext.department || '',
         position:   ext.position || '',
         notes:      base.remark || '',
         photo,
-        date:       p.createTime
-                      ? new Date(parseInt(p.createTime)).toLocaleDateString('pt-BR')
-                      : today(),
+        date: p.createTime
+                ? new Date(parseInt(p.createTime)).toLocaleDateString('pt-BR')
+                : today(),
       };
     });
+
+    // Atualiza estado de paginação
+    currentPage = data.page       || page;
+    totalItems  = data.total      || people.length;
+    totalPages  = data.total_pages || Math.ceil(totalItems / pageSize) || 1;
+
     renderTable();
+    renderPagination();
+
   } catch(err) {
     toast(`Erro ao carregar: ${err.message}`, 'error');
     tbody.innerHTML = `<tr><td colspan="6"><div class="empty-state"><div class="icon">⚠️</div><p>${err.message}</p></div></td></tr>`;
@@ -714,14 +803,13 @@ function today() {
   return [String(d.getDate()).padStart(2,'0'), String(d.getMonth()+1).padStart(2,'0'), d.getFullYear()].join('/');
 }
 
-// ── RENDER ────────────────────────────────────────────────────────
+// ── RENDER TABLE ──────────────────────────────────────────────────
 function getFiltered() {
   const q  = document.getElementById('search-input').value.toLowerCase();
   const st = document.getElementById('filter-status').value;
-  const rl = document.getElementById('filter-role').value;
   return people.filter(p => {
     const txt = `${p.name} ${p.last} ${p.email} ${p.role}`.toLowerCase();
-    return (!q || txt.includes(q)) && (!st || p.status === st) && (!rl || p.role === rl);
+    return (!q || txt.includes(q)) && (!st || p.status === st);
   });
 }
 
@@ -733,19 +821,22 @@ function badgeHTML(status) {
 function renderTable() {
   const filtered = getFiltered();
   const tbody = document.getElementById('table-body');
-  document.getElementById('count-total').textContent    = people.length;
+
+  // Contadores refletem o total real da API, não apenas da página atual
+  document.getElementById('count-total').textContent    = totalItems;
+  // Ativos/Pendentes calculados da página atual (não temos todos os dados)
   document.getElementById('count-ativo').textContent    = people.filter(p=>p.status==='Ativo').length;
   document.getElementById('count-pendente').textContent = people.filter(p=>p.status==='Pendente').length;
 
   if (!filtered.length) {
-    tbody.innerHTML = `<tr><td colspan="6"><div class="empty-state"><div class="icon">🔍</div><p>Nenhuma pessoa encontrada.</p></div></td></tr>`;
+    tbody.innerHTML = `<tr><td colspan="6"><div class="empty-state"><div class="icon">🔍</div><p>Nenhuma pessoa encontrada nesta página.</p></div></td></tr>`;
     return;
   }
   tbody.innerHTML = filtered.map((p, i) => {
-    const [bg, fg] = getColor(p.name);
+    const [bg, fg] = getColor(p.name || '?');
     const avatarInner = p.photo ? `<img src="${p.photo}" alt="${p.name}">` : initials(p);
     const avatarStyle = p.photo ? '' : `style="background:${bg};color:${fg}"`;
-    return `<tr style="animation-delay:${i * 0.04}s">
+    return `<tr style="animation-delay:${Math.min(i, 20) * 0.03}s">
       <td><div class="person-cell">
         <div class="avatar" ${avatarStyle}>${avatarInner}</div>
         <div>
@@ -765,6 +856,87 @@ function renderTable() {
   }).join('');
 }
 
+// ── RENDER PAGINATION ─────────────────────────────────────────────
+function renderPagination() {
+  if (totalPages <= 1) {
+    document.getElementById('pagination-wrap').style.display = 'none';
+    return;
+  }
+
+  const wrap = document.getElementById('pagination-wrap');
+  wrap.style.display = 'flex';
+
+  // Info
+  const start = (currentPage - 1) * pageSize + 1;
+  const end   = Math.min(currentPage * pageSize, totalItems);
+  document.getElementById('pagination-info').innerHTML =
+    `Exibindo <strong>${start}–${end}</strong> de <strong>${totalItems}</strong> pessoas &nbsp;·&nbsp; Página <strong>${currentPage}</strong> de <strong>${totalPages}</strong>`;
+
+  // Botões
+  const ctrl = document.getElementById('pagination-controls');
+  const pages = buildPageNumbers(currentPage, totalPages);
+
+  ctrl.innerHTML = `
+    <button class="btn-page" onclick="goToPage(1)" ${currentPage===1?'disabled':''} title="Primeira">«</button>
+    <button class="btn-page" onclick="goToPage(${currentPage-1})" ${currentPage===1?'disabled':''} title="Anterior">‹</button>
+    ${pages.map(p =>
+      p === '...'
+        ? `<button class="btn-page ellipsis" disabled>…</button>`
+        : `<button class="btn-page ${p===currentPage?'active':''}" onclick="goToPage(${p})">${p}</button>`
+    ).join('')}
+    <button class="btn-page" onclick="goToPage(${currentPage+1})" ${currentPage===totalPages?'disabled':''} title="Próxima">›</button>
+    <button class="btn-page" onclick="goToPage(${totalPages})" ${currentPage===totalPages?'disabled':''} title="Última">»</button>
+  `;
+}
+
+// Gera array de números de página com reticências inteligentes
+function buildPageNumbers(current, total) {
+  if (total <= 7) return Array.from({length: total}, (_, i) => i + 1);
+
+  const pages = [];
+  const DELTA = 2; // páginas ao redor da atual
+
+  const left  = Math.max(2, current - DELTA);
+  const right = Math.min(total - 1, current + DELTA);
+
+  pages.push(1);
+  if (left > 2)       pages.push('...');
+  for (let i = left; i <= right; i++) pages.push(i);
+  if (right < total - 1) pages.push('...');
+  pages.push(total);
+
+  return pages;
+}
+
+function goToPage(page) {
+  if (page < 1 || page > totalPages || page === currentPage) return;
+  currentPage = page;
+  // Limpa busca local ao mudar de página (opcional — mantém UX clara)
+  // document.getElementById('search-input').value = '';
+  loadPeople(page);
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+// ── SEARCH / FILTER HANDLERS ──────────────────────────────────────
+function onSearch() {
+  // Debounce: busca local na página atual primeiro,
+  // se quiser busca server-side basta chamar loadPeople(1) aqui
+  clearTimeout(searchDebounce);
+  searchDebounce = setTimeout(() => renderTable(), 200);
+}
+
+function onFilter() {
+  currentPage = 1;
+  // Para filtro por status o ideal é ir ao servidor
+  loadPeople(1);
+}
+
+function onPageSizeChange() {
+  pageSize = parseInt(document.getElementById('page-size-select').value);
+  currentPage = 1;
+  loadPeople(1);
+}
+
 // ── MODALS ────────────────────────────────────────────────────────
 function openAdd() {
   editingId = null;
@@ -774,6 +946,7 @@ function openAdd() {
   });
   document.getElementById('f-gender').value = '0';
   document.getElementById('f-idtype').value = '0';
+  document.getElementById('f-status').value = 'Ativo';
   resetPhotoUI(null);
   document.getElementById('form-overlay').classList.add('open');
 }
@@ -787,14 +960,15 @@ function openEdit(id) {
   document.getElementById('f-lastname').value   = p.last;
   document.getElementById('f-email').value      = p.email;
   document.getElementById('f-phone').value      = p.phone;
-  document.getElementById('f-gender').value     = p.gender  || '0';
-  document.getElementById('f-address').value    = p.address || '';
-  document.getElementById('f-idtype').value     = p.idType  || '0';
-  document.getElementById('f-idno').value       = p.idNo    || '';
-  document.getElementById('f-company').value    = p.company || '';
+  document.getElementById('f-gender').value     = p.gender     || '0';
+  document.getElementById('f-status').value     = p.status     || 'Ativo';
+  document.getElementById('f-address').value    = p.address    || '';
+  document.getElementById('f-idtype').value     = p.idType     || '0';
+  document.getElementById('f-idno').value       = p.idNo       || '';
+  document.getElementById('f-company').value    = p.company    || '';
   document.getElementById('f-department').value = p.department || '';
-  document.getElementById('f-position').value   = p.position  || '';
-  document.getElementById('f-notes').value      = p.notes     || '';
+  document.getElementById('f-position').value   = p.position   || '';
+  document.getElementById('f-notes').value      = p.notes      || '';
   resetPhotoUI(p.photo || null);
   updatePhotoInitials();
   document.getElementById('form-overlay').classList.add('open');
@@ -816,6 +990,7 @@ async function savePerson() {
     formData.append('email',      document.getElementById('f-email').value.trim());
     formData.append('tel',        document.getElementById('f-phone').value.trim());
     formData.append('gender',     document.getElementById('f-gender').value);
+    formData.append('status',     document.getElementById('f-status').value);
     formData.append('address',    document.getElementById('f-address').value.trim());
     formData.append('idType',     document.getElementById('f-idtype').value);
     formData.append('idNo',       document.getElementById('f-idno').value.trim());
@@ -834,7 +1009,7 @@ async function savePerson() {
       toast(`${name} adicionado ao Defense!`, 'success');
     }
     closeModal();
-    await loadPeople();
+    await loadPeople(currentPage);
   } catch(err) {
     toast(`Erro: ${err.message}`, 'error');
   } finally {
@@ -904,7 +1079,9 @@ async function confirmDelete() {
     await apiDeletePerson(deletingId);
     closeConfirm();
     toast(`${p.name} removido do Defense.`, 'success');
-    await loadPeople();
+    // Se era o último item da página, volta uma página
+    const newPage = people.length === 1 && currentPage > 1 ? currentPage - 1 : currentPage;
+    await loadPeople(newPage);
   } catch(err) {
     toast(`Erro: ${err.message}`, 'error');
   } finally {
@@ -927,7 +1104,7 @@ document.getElementById('form-overlay').addEventListener('click', e => { if (e.t
 document.getElementById('confirm-overlay').addEventListener('click', e => { if (e.target === e.currentTarget) closeConfirm(); });
 
 // ── INIT ──────────────────────────────────────────────────────────
-loadPeople();
+loadPeople(1);
 </script>
 </body>
 </html>

@@ -8,7 +8,7 @@ urllib3.disable_warnings(urllib3.exceptions.InsecureRequestWarning)
 # ── Configurações do servidor Defense ────────────────────────────
 HOST        = "10.100.61.131"
 PORT        = 443
-USERNAME    = "Luiza"
+USERNAME    = "system"
 PASSWORD    = "Bsln@456"
 MAC         = "C8:D9:D2:16:AF:F6"
 CLIENT_TYPE = "WINPC_V2"
